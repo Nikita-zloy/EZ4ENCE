@@ -1,0 +1,81 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>EZ4ENCE_NIKITKA</title><style>*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none}html,body{overflow:hidden;background:#000;touch-action:none}canvas{display:block;position:fixed;top:0;left:0}</style></head><body><canvas id="c"></canvas><audio id="m" src="music.mp3" loop></audio><script>
+let c=document.getElementById("c"),x=c.getContext("2d"),m=document.getElementById("m");
+function r(){c.width=innerWidth;c.height=innerHeight}r();onresize=r;
+
+let i=new Image();i.src="image.jpeg";
+let A=[],M=10,g=.7,f=.995,b=.75,z=110,enabled=0,limit=0,t=0;
+
+function playSound(){let s=new Audio("sound.mp3");s.play().catch(()=>{})}
+function vib(v){navigator.vibrate&&navigator.vibrate([v,v/2,v])}
+
+async function enableAll(){
+enabled=1;
+if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
+try{let p=await DeviceMotionEvent.requestPermission();if(p==="granted")addEventListener("devicemotion",motion)}catch(e){}
+}else addEventListener("devicemotion",motion);
+vib(50);
+}
+
+document.body.addEventListener("click",enableAll,{once:true});
+
+function n(X){
+if(A.length>=M){
+limit=1;
+if(m.paused)m.play().catch(()=>{});
+return;
+}
+A.push({x:X-z/2,y:-z,vx:(Math.random()-.5)*8,vy:Math.random()*2});
+playSound();
+if(enabled)vib(60);
+}
+
+c.onclick=e=>n(e.clientX);
+
+function motion(e){
+let a=e.accelerationIncludingGravity;if(!a)return;
+let p=Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z||0);
+A.forEach(o=>{o.vx+=a.x*.6;o.vy-=a.y*.6});
+if(enabled&&p>25)vib(40);
+}
+
+function C(){
+for(let a=0;a<A.length;a++)for(let d=a+1;d<A.length;d++){
+let o=A[a],p=A[d],dx=(o.x+z/2)-(p.x+z/2),dy=(o.y+z/2)-(p.y+z/2);
+if(Math.abs(dx)<z&&Math.abs(dy)<z){
+let ox=z-Math.abs(dx),oy=z-Math.abs(dy);
+if(ox<oy){
+let k=ox/2*Math.sign(dx);o.x+=k;p.x-=k;
+let v=o.vx;o.vx=p.vx*b;p.vx=v*b;
+}else{
+let k=oy/2*Math.sign(dy);o.y+=k;p.y-=k;
+let v=o.vy;o.vy=p.vy*b;p.vy=v*b;
+}}}}
+
+function drawBG(){
+if(!limit){
+x.fillStyle="#000";
+x.fillRect(0,0,c.width,c.height);
+}else{
+t+=0.02;
+let r=Math.floor(128+127*Math.sin(t));
+let g=Math.floor(128+127*Math.sin(t+2));
+let b=Math.floor(128+127*Math.sin(t+4));
+x.fillStyle=`rgb(${r/3},${g/3},${b/3})`; // приглушённая радуга
+x.fillRect(0,0,c.width,c.height);
+}
+}
+
+(function u(){
+drawBG();
+C();
+A.forEach(o=>{
+o.vy+=g;o.x+=o.vx;o.y+=o.vy;o.vx*=f;o.vy*=f;
+if(o.x<0){o.x=0;o.vx*=-b}
+if(o.x+z>c.width){o.x=c.width-z;o.vx*=-b}
+if(o.y<0){o.y=0;o.vy*=-b}
+if(o.y+z>c.height){o.y=c.height-z;o.vy*=-b}
+x.drawImage(i,o.x,o.y,z,z)
+});
+requestAnimationFrame(u)
+})();
+</script></body></html>
